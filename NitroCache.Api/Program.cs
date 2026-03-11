@@ -8,15 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddOpenApi();
 
-// Configure NitroCache with Redis
+// Configure NitroCache with Redis using the fluent builder API
 builder.Services.AddNitroCache(options =>
-{
-    // Get Redis connection from configuration, default to localhost
-    options.RedisConnectionString = builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "localhost:6379";
-    options.DefaultExpiration = TimeSpan.FromMinutes(5);
-    options.LocalCacheExpiration = TimeSpan.FromMinutes(1);
-    options.MaximumLocalCacheSizeMB = 512;
-});
+    options.WithRedis(builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "localhost:6379")
+           .WithDefaultExpiration(TimeSpan.FromMinutes(5))
+           .WithLocalCacheExpiration(TimeSpan.FromMinutes(1))
+           .WithLocalCache(512));
 
 // Configure JSON serialization with source generators
 builder.Services.ConfigureHttpJsonOptions(options =>

@@ -123,7 +123,17 @@ Configure Redis in `appsettings.json`:
 }
 ```
 
-Or programmatically:
+Or programmatically, using the fluent builder API (recommended):
+
+```csharp
+services.AddNitroCache(options =>
+    options.WithRedis("localhost:6379")
+           .WithDefaultExpiration(TimeSpan.FromMinutes(5))
+           .WithLocalCacheExpiration(TimeSpan.FromMinutes(1))
+           .WithLocalCache(512)); // MB
+```
+
+Or using the classic options-style API (also supported for backward compatibility):
 
 ```csharp
 services.AddNitroCache(options =>

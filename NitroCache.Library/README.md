@@ -22,6 +22,18 @@ dotnet add package NitroCache.Library
 
 ### 1. Register NitroCache
 
+Using the fluent builder API (recommended):
+
+```csharp
+builder.Services.AddNitroCache(options =>
+    options.WithRedis("localhost:6379")
+           .WithDefaultExpiration(TimeSpan.FromMinutes(5))
+           .WithLocalCacheExpiration(TimeSpan.FromMinutes(1))
+           .WithLocalCache(512)); // MB
+```
+
+Or using the classic options-style API (also supported for backward compatibility):
+
 ```csharp
 builder.Services.AddNitroCache(options =>
 {
