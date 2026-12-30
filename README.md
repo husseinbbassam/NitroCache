@@ -57,7 +57,7 @@ curl -X DELETE http://localhost:5040/api/products/1/cache       # invalidate
 To see the point of the project, start a second instance, read the same product on both, and delete it on one of them:
 
 ```bash
-dotnet run --project NitroCache.Api --no-launch-profile --urls http://localhost:5041
+dotnet run --project NitroCache.Api -- --urls http://localhost:5041
 ```
 
 ## Tests
