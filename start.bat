@@ -15,7 +15,7 @@ if %errorlevel% neq 0 (
 REM Check if .NET is installed
 dotnet --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo X .NET is not installed. Please install .NET 9 SDK.
+    echo X .NET is not installed. Please install .NET 10 SDK.
     echo    Visit: https://dotnet.microsoft.com/download
     exit /b 1
 )
@@ -25,7 +25,7 @@ echo.
 
 REM Start Redis
 echo Starting Redis with Docker Compose...
-docker-compose up -d
+docker compose up -d
 
 REM Wait for Redis to be healthy
 echo Waiting for Redis to be ready...
@@ -55,5 +55,5 @@ echo   cd NitroCache.Benchmarks
 echo   dotnet run -c Release
 echo.
 echo To stop Redis:
-echo   docker-compose down
+echo   docker compose down
 echo.
