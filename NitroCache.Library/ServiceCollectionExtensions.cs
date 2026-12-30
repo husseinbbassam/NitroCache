@@ -1,8 +1,10 @@
-using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
-using System.Text.Json;
 
 namespace NitroCache.Library;
 
@@ -54,42 +56,36 @@ public static class ServiceCollectionExtensions
         NitroCacheOptions options)
     {
         options.Validate();
+        services.AddSingleton(options);
 
-        // Register resilient Redis connection with circuit breaker
-        services.AddSingleton(sp =>
+        // With AbortOnConnectFail = false the application starts without Redis, and the client keeps trying to connect
+        services.TryAddSingleton<IConnectionMultiplexer>(_ =>
         {
-            var logger = sp.GetRequiredService<ILogger<ResilientRedisConnection>>();
-            return new ResilientRedisConnection(options.RedisConnectionString, logger);
+            var redis = ConfigurationOptions.Parse(options.RedisConnectionString);
+            var timeout = (int)options.RedisTimeout.TotalMilliseconds;
+            redis.AbortOnConnectFail = false;
+            redis.ConnectRetry = 1;
+            redis.AsyncTimeout = timeout;
+            redis.SyncTimeout = timeout;
+            redis.BacklogPolicy = BacklogPolicy.FailFast;
+            return ConnectionMultiplexer.Connect(redis);
         });
 
-        // Register Redis connection (may be null if in degraded mode)
-        services.AddSingleton(sp =>
+        services.AddSingleton<RedisGate>();
+        services.AddSingleton(provider => new RedisCache(Options.Create(new RedisCacheOptions
         {
-            var resilientConnection = sp.GetRequiredService<ResilientRedisConnection>();
-            return resilientConnection.Connection;
-        });
+            ConnectionMultiplexerFactory = () => Task.FromResult(provider.GetRequiredService<IConnectionMultiplexer>()),
+            InstanceName = options.KeyPrefix
+        })));
+        services.AddSingleton<IDistributedCache, ResilientDistributedCache>();
 
-        // Register HybridCache with configuration and source generator context
-        services.AddHybridCache(hybridOptions =>
+        if (options.MaximumLocalCacheSizeMB is { } megabytes)
         {
-            hybridOptions.DefaultEntryOptions = new HybridCacheEntryOptions
-            {
-                Expiration = options.DefaultExpiration,
-                LocalCacheExpiration = options.LocalCacheExpiration
-            };
+            services.Configure<MemoryCacheOptions>(memory => memory.SizeLimit = megabytes * 1024L * 1024L);
+        }
 
-            hybridOptions.MaximumPayloadBytes = 1024 * 1024; // 1MB max payload
-            hybridOptions.MaximumKeyLength = 512;
-        });
-
-        // Register cache serializer for Redis (L2) - only if Redis is available
-        services.AddStackExchangeRedisCache(redisOptions =>
-        {
-            redisOptions.Configuration = options.RedisConnectionString;
-            redisOptions.InstanceName = "NitroCache:";
-        });
-
-        // Register our services
+        services.AddHybridCache();
+        services.AddSingleton<CacheInvalidator>();
         services.AddSingleton<ICacheService, HybridCacheService>();
         services.AddSingleton<IDistributedLock, RedisDistributedLock>();
 

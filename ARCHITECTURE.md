@@ -1,3 +1,7 @@
+> **Historical note.** This file describes the first version of the project (January 2026, .NET 9). Tag invalidation,
+> Redis failures and the settings work differently now, and claims such as "production ready" were never tested. The
+> [README](README.md) describes the current state.
+
 # NitroCache Architecture
 
 ```

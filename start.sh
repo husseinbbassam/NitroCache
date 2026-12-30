@@ -14,7 +14,7 @@ fi
 
 # Check if .NET is installed
 if ! command -v dotnet &> /dev/null; then
-    echo "❌ .NET is not installed. Please install .NET 9 SDK or later."
+    echo "❌ .NET is not installed. Please install .NET 10 SDK or later."
     echo "   Visit: https://dotnet.microsoft.com/download"
     exit 1
 fi
@@ -24,7 +24,7 @@ echo ""
 
 # Start Redis
 echo "🐳 Starting Redis with Docker Compose..."
-docker-compose up -d
+docker compose up -d
 
 # Wait for Redis to be healthy
 echo "⏳ Waiting for Redis to be ready..."
@@ -58,5 +58,5 @@ echo "  cd NitroCache.Benchmarks"
 echo "  dotnet run -c Release"
 echo ""
 echo "To stop Redis:"
-echo "  docker-compose down"
+echo "  docker compose down"
 echo ""

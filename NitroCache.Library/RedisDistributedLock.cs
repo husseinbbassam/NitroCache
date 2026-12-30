@@ -7,8 +7,8 @@ using StackExchange.Redis;
 namespace NitroCache.Library;
 
 /// <summary>
-/// Distributed lock implementation using RedLock.net
-/// Provides distributed locking across multiple server instances
+/// Lock shared by all processes that use the same Redis, implemented with RedLock.net on a single Redis server.
+/// The lock is lost if that server fails, so do not use it where two holders at once would corrupt data.
 /// </summary>
 public class RedisDistributedLock : IDistributedLock, IDisposable
 {

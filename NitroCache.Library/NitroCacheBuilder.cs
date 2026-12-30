@@ -47,7 +47,8 @@ public sealed class NitroCacheBuilder
     }
 
     /// <summary>
-    /// Sets the maximum size of the L1 (in-memory) cache in megabytes.
+    /// Sets the maximum size of the in-memory cache in megabytes. There is no limit by default.
+    /// See <see cref="NitroCacheOptions.MaximumLocalCacheSizeMB"/> for the effect on other code.
     /// </summary>
     /// <param name="sizeMB">Maximum L1 cache size in MB.</param>
     /// <returns>This builder instance for chaining.</returns>
@@ -74,6 +75,19 @@ public sealed class NitroCacheBuilder
             throw new ArgumentOutOfRangeException(nameof(expiration), "Expiration must be a positive time span.");
 
         Options.LocalCacheExpiration = expiration;
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the start of every key in Redis. Applications that share a Redis need different prefixes.
+    /// </summary>
+    /// <param name="prefix">For example "shop:".</param>
+    /// <returns>This builder instance for chaining.</returns>
+    public NitroCacheBuilder WithKeyPrefix(string prefix)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+
+        Options.KeyPrefix = prefix;
         return this;
     }
 }

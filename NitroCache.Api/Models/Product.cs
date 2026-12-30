@@ -18,8 +18,7 @@ public class Product
 }
 
 /// <summary>
-/// JSON serializer context for Product (using C# 13 source generators)
-/// This provides ultra-fast serialization for Redis caching
+/// Source-generated JSON serialization for the HTTP responses. The cache uses its own serializer.
 /// </summary>
 [JsonSerializable(typeof(Product))]
 [JsonSerializable(typeof(List<Product>))]

@@ -1,149 +1,67 @@
+using System.Text.Json;
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Order;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
-using System.Text;
+using NitroCache.Library;
 
 namespace NitroCache.Benchmarks;
 
 /// <summary>
-/// Benchmark comparing Mock Database (100ms) vs Redis-only vs In-Memory cache
-/// Tests with 10KB payload to simulate real-world scenarios
-/// Note: HybridCache requires ASP.NET Core host for keyed services support
+/// Reads one entry of about 10 KB that is already cached. Needs a Redis on 127.0.0.1:6379.
 /// </summary>
 [MemoryDiagnoser]
-[Orderer(SummaryOrderPolicy.FastestToSlowest)]
-[RankColumn]
 public class CachingBenchmarks
 {
-    private ServiceProvider? _serviceProvider;
-    private IMemoryCache? _memoryCache;
-    private IDistributedCache? _redisCache;
-    private const string TestKey = "benchmark:test:1";
-    private TestData? _testData;
-    private string? _serializedData;
+    private const string Key = "benchmark";
+
+    private readonly Item _item = new(1, "Benchmark item", new string('x', 10_000));
+    private ServiceProvider _services = null!;
+    private IMemoryCache _memory = null!;
+    private IDistributedCache _redis = null!;
+    private ICacheService _nitroCache = null!;
 
     [GlobalSetup]
-    public void Setup()
+    public async Task SetupAsync()
     {
-        var services = new ServiceCollection();
+        _services = new ServiceCollection()
+            .AddLogging()
+            .AddNitroCache(cache => cache
+                .WithRedis("127.0.0.1:6379")
+                .WithKeyPrefix("NitroCache.Benchmarks:")
+                .WithDefaultExpiration(TimeSpan.FromHours(1))
+                .WithLocalCacheExpiration(TimeSpan.FromHours(1)))
+            .BuildServiceProvider();
+        _memory = _services.GetRequiredService<IMemoryCache>();
+        _redis = _services.GetRequiredService<IDistributedCache>();
+        _nitroCache = _services.GetRequiredService<ICacheService>();
 
-        // Configure Memory cache (L1)
-        services.AddMemoryCache();
+        _memory.Set("memory", _item);
+        await _redis.SetStringAsync("redis", JsonSerializer.Serialize(_item));
+        await NitroCache_MemoryHit();
 
-        // Configure Redis-only cache for comparison
-        services.AddStackExchangeRedisCache(options =>
+        // The cache hides Redis failures, so make sure that Redis is really measured
+        if (await Redis() is null)
         {
-            options.Configuration = "localhost:6379";
-            options.InstanceName = "Benchmark:";
-        });
-
-        _serviceProvider = services.BuildServiceProvider();
-        _memoryCache = _serviceProvider.GetRequiredService<IMemoryCache>();
-        _redisCache = _serviceProvider.GetRequiredService<IDistributedCache>();
-
-        // Create a ~10KB test data object
-        _testData = CreateLargeTestData();
-        _serializedData = System.Text.Json.JsonSerializer.Serialize(_testData);
-    }
-
-    /// <summary>
-    /// Creates a test data object that is approximately 10KB in size
-    /// </summary>
-    private TestData CreateLargeTestData()
-    {
-        // Create a large string to reach ~10KB
-        var largeDescription = new StringBuilder();
-        var baseText = "This is a sample product description with many details about the product features, specifications, and benefits. ";
-        
-        // Repeat the text until we reach approximately 10KB
-        while (largeDescription.Length < 10000)
-        {
-            largeDescription.Append(baseText);
+            throw new InvalidOperationException("Start Redis first: docker compose up -d");
         }
-
-        return new TestData(
-            Id: 1,
-            Name: "High-Performance Benchmark Product",
-            Description: largeDescription.ToString(),
-            Category: "Electronics",
-            Price: 999.99m,
-            Metadata: Enumerable.Range(1, 100).Select(i => new KeyValuePair<string, string>($"key{i}", $"value{i}")).ToList()
-        );
     }
 
     [GlobalCleanup]
-    public void Cleanup()
-    {
-        _serviceProvider?.Dispose();
-    }
+    public void Cleanup() => _services.Dispose();
 
-    /// <summary>
-    /// Baseline: Mock database with 100ms simulated latency
-    /// </summary>
     [Benchmark(Baseline = true)]
-    public async Task<TestData> MockDatabase_100ms()
-    {
-        // Simulate database query with 100ms latency
-        await Task.Delay(100);
-        return _testData!;
-    }
+    public Item? MemoryCache() => _memory.Get<Item>("memory");
 
-    /// <summary>
-    /// Redis-only caching (L2 only) with 10KB payload
-    /// </summary>
     [Benchmark]
-    public async Task<TestData?> RedisOnly_10KB()
-    {
-        if (_redisCache == null) throw new InvalidOperationException("Redis cache not initialized");
+    public Task<Item?> NitroCache_MemoryHit() => _nitroCache.GetOrSetAsync(Key, _ => Task.FromResult(_item));
 
-        var cachedData = await _redisCache.GetStringAsync(TestKey);
-        if (cachedData != null)
-        {
-            return System.Text.Json.JsonSerializer.Deserialize<TestData>(cachedData);
-        }
-
-        // Simulate database query
-        await Task.Delay(100);
-        
-        await _redisCache.SetStringAsync(TestKey, _serializedData!, new DistributedCacheEntryOptions
-        {
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
-        });
-
-        return _testData;
-    }
-
-    /// <summary>
-    /// In-memory cache (L1 only) with 10KB payload - fastest scenario
-    /// </summary>
     [Benchmark]
-    public async Task<TestData?> InMemoryCache_10KB()
+    public async Task<Item?> Redis()
     {
-        if (_memoryCache == null) throw new InvalidOperationException("Memory cache not initialized");
-
-        // Try to get from memory cache
-        if (_memoryCache.TryGetValue(TestKey, out TestData? cachedValue))
-        {
-            return cachedValue;
-        }
-
-        // Simulate database query
-        await Task.Delay(100);
-        
-        // Cache the result
-        _memoryCache.Set(TestKey, _testData, TimeSpan.FromMinutes(5));
-
-        return _testData;
+        var json = await _redis.GetStringAsync("redis");
+        return json is null ? null : JsonSerializer.Deserialize<Item>(json);
     }
 
-    public record TestData(
-        int Id, 
-        string Name, 
-        string Description, 
-        string Category, 
-        decimal Price, 
-        List<KeyValuePair<string, string>> Metadata);
+    public sealed record Item(int Id, string Name, string Text);
 }

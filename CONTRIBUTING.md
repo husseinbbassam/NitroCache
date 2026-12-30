@@ -5,7 +5,7 @@ Thank you for your interest in contributing to NitroCache!
 ## Development Setup
 
 1. **Prerequisites**
-   - .NET 9 SDK or later
+   - .NET 10 SDK
    - Docker (for Redis)
    - Your favorite IDE (Visual Studio, VS Code, Rider)
 
@@ -25,6 +25,7 @@ Thank you for your interest in contributing to NitroCache!
 
 - **NitroCache.Library**: Core caching library with interfaces and implementations
 - **NitroCache.Api**: Demo API showcasing the library usage
+- **NitroCache.Tests**: Tests, partly against a real Redis in Docker
 - **NitroCache.Benchmarks**: Performance benchmarks using BenchmarkDotNet
 
 ## Making Changes
@@ -43,9 +44,8 @@ Thank you for your interest in contributing to NitroCache!
 
 ## Testing
 
-- Ensure all projects build successfully
-- Test API endpoints manually or with the provided scripts
-- Run benchmarks to verify performance improvements
+- Run `dotnet test` (needs Docker)
+- Add a test that fails without your change
 
 ## Pull Request Process
 

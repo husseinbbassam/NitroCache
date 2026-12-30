@@ -77,6 +77,8 @@ public class ProductService
     /// </summary>
     public async Task<List<Product>> GetProductsByCategoryAsync(string category, CancellationToken cancellationToken = default)
     {
+        // The database ignores upper and lower case, so the key and the tag must too
+        category = category.ToLowerInvariant();
         var cacheKey = $"products:category:{category}";
         
         _logger.LogInformation("Getting products for category {Category} (will use cache if available)", category);
@@ -125,6 +127,6 @@ public class ProductService
         _logger.LogInformation("Invalidating cache for category {Category}", category);
         
         // Invalidate all entries tagged with the category
-        await _cacheService.RemoveByTagAsync($"Category_{category}", cancellationToken);
+        await _cacheService.RemoveByTagAsync($"Category_{category.ToLowerInvariant()}", cancellationToken);
     }
 }
