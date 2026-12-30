@@ -9,7 +9,12 @@ namespace NitroCache.Api.Database;
 public class MockDatabase
 {
     private readonly List<Product> _products;
-    private readonly Random _random = new();
+    private int _queryCount;
+
+    /// <summary>
+    /// Number of queries so far, to see whether the cache was used
+    /// </summary>
+    public int QueryCount => _queryCount;
 
     public MockDatabase()
     {
@@ -21,8 +26,10 @@ public class MockDatabase
     /// </summary>
     public async Task<Product?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default)
     {
+        Interlocked.Increment(ref _queryCount);
+
         // Simulate database latency (100-500ms)
-        await Task.Delay(_random.Next(100, 500), cancellationToken);
+        await Task.Delay(Random.Shared.Next(100, 500), cancellationToken);
         
         return _products.FirstOrDefault(p => p.Id == id);
     }
@@ -32,8 +39,10 @@ public class MockDatabase
     /// </summary>
     public async Task<List<Product>> GetAllProductsAsync(CancellationToken cancellationToken = default)
     {
+        Interlocked.Increment(ref _queryCount);
+
         // Simulate database latency (200-800ms)
-        await Task.Delay(_random.Next(200, 800), cancellationToken);
+        await Task.Delay(Random.Shared.Next(200, 800), cancellationToken);
         
         return _products.ToList();
     }
@@ -43,8 +52,10 @@ public class MockDatabase
     /// </summary>
     public async Task<List<Product>> GetProductsByCategoryAsync(string category, CancellationToken cancellationToken = default)
     {
+        Interlocked.Increment(ref _queryCount);
+
         // Simulate database latency (150-600ms)
-        await Task.Delay(_random.Next(150, 600), cancellationToken);
+        await Task.Delay(Random.Shared.Next(150, 600), cancellationToken);
         
         return _products.Where(p => p.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
     }
@@ -54,6 +65,9 @@ public class MockDatabase
         var categories = new[] { "Electronics", "Clothing", "Books", "Home & Garden", "Sports" };
         var products = new List<Product>();
 
+        // A fixed seed, so that every instance of the API has the same "database"
+        var random = new Random(1);
+
         for (int i = 1; i <= 100; i++)
         {
             products.Add(new Product
@@ -61,11 +75,11 @@ public class MockDatabase
                 Id = i,
                 Name = $"Product {i}",
                 Description = $"This is a detailed description of product {i}. It provides excellent value and quality.",
-                Price = Math.Round((decimal)(_random.NextDouble() * 500 + 10), 2),
-                Category = categories[_random.Next(categories.Length)],
-                StockQuantity = _random.Next(0, 1000),
-                CreatedAt = DateTime.UtcNow.AddDays(-_random.Next(1, 365)),
-                UpdatedAt = DateTime.UtcNow.AddDays(-_random.Next(1, 30))
+                Price = Math.Round((decimal)(random.NextDouble() * 500 + 10), 2),
+                Category = categories[random.Next(categories.Length)],
+                StockQuantity = random.Next(0, 1000),
+                CreatedAt = DateTime.UtcNow.AddDays(-random.Next(1, 365)),
+                UpdatedAt = DateTime.UtcNow.AddDays(-random.Next(1, 30))
             });
         }
 

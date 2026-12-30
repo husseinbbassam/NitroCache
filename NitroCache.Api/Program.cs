@@ -12,10 +12,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddNitroCache(options =>
     options.WithRedis(builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "localhost:6379")
            .WithDefaultExpiration(TimeSpan.FromMinutes(5))
-           .WithLocalCacheExpiration(TimeSpan.FromMinutes(1))
-           .WithLocalCache(512));
+           .WithLocalCacheExpiration(TimeSpan.FromMinutes(1)));
 
-// Configure JSON serialization with source generators
+// Source-generated JSON for the HTTP responses
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, ProductJsonContext.Default);
@@ -25,17 +24,6 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddSingleton<MockDatabase>();
 builder.Services.AddSingleton<ProductService>();
 
-// Add CORS for development
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -44,9 +32,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors();
-app.UseHttpsRedirection();
-
 // Product API endpoints
 app.MapGet("/api/products", async (ProductService productService, CancellationToken ct) =>
 {
@@ -54,7 +39,6 @@ app.MapGet("/api/products", async (ProductService productService, CancellationTo
     return Results.Ok(products);
 })
 .WithName("GetAllProducts")
-.WithOpenApi()
 .Produces<List<Product>>();
 
 app.MapGet("/api/products/{id:int}", async (int id, ProductService productService, CancellationToken ct) =>
@@ -63,7 +47,6 @@ app.MapGet("/api/products/{id:int}", async (int id, ProductService productServic
     return product is not null ? Results.Ok(product) : Results.NotFound();
 })
 .WithName("GetProductById")
-.WithOpenApi()
 .Produces<Product>()
 .Produces(StatusCodes.Status404NotFound);
 
@@ -73,7 +56,6 @@ app.MapGet("/api/products/category/{category}", async (string category, ProductS
     return Results.Ok(products);
 })
 .WithName("GetProductsByCategory")
-.WithOpenApi()
 .Produces<List<Product>>();
 
 app.MapDelete("/api/products/{id:int}/cache", async (int id, ProductService productService, CancellationToken ct) =>
@@ -82,7 +64,6 @@ app.MapDelete("/api/products/{id:int}/cache", async (int id, ProductService prod
     return Results.NoContent();
 })
 .WithName("InvalidateProductCache")
-.WithOpenApi()
 .Produces(StatusCodes.Status204NoContent);
 
 app.MapDelete("/api/products/cache", async (ProductService productService, CancellationToken ct) =>
@@ -91,7 +72,6 @@ app.MapDelete("/api/products/cache", async (ProductService productService, Cance
     return Results.NoContent();
 })
 .WithName("InvalidateAllProductCaches")
-.WithOpenApi()
 .Produces(StatusCodes.Status204NoContent);
 
 app.MapDelete("/api/products/category/{category}/cache", async (string category, ProductService productService, CancellationToken ct) =>
@@ -100,12 +80,10 @@ app.MapDelete("/api/products/category/{category}/cache", async (string category,
     return Results.NoContent();
 })
 .WithName("InvalidateCategoryCache")
-.WithOpenApi()
 .Produces(StatusCodes.Status204NoContent);
 
 // Health check endpoint
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }))
-    .WithName("HealthCheck")
-    .WithOpenApi();
+    .WithName("HealthCheck");
 
 app.Run();

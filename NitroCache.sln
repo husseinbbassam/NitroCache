@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NitroCache.Api", "NitroCach
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NitroCache.Benchmarks", "NitroCache.Benchmarks\NitroCache.Benchmarks.csproj", "{8107CE99-E9B9-4FE3-B06C-7F3A324448B0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NitroCache.Tests", "NitroCache.Tests\NitroCache.Tests.csproj", "{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{8107CE99-E9B9-4FE3-B06C-7F3A324448B0}.Release|x64.Build.0 = Release|Any CPU
 		{8107CE99-E9B9-4FE3-B06C-7F3A324448B0}.Release|x86.ActiveCfg = Release|Any CPU
 		{8107CE99-E9B9-4FE3-B06C-7F3A324448B0}.Release|x86.Build.0 = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|x64.Build.0 = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Debug|x86.Build.0 = Debug|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|x64.ActiveCfg = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|x64.Build.0 = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|x86.ActiveCfg = Release|Any CPU
+		{2F406EE2-8233-4EE5-A7C6-CB3BC9A083EF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
